@@ -1,0 +1,14 @@
+flowchart TD
+    A[Open CampusConnect] --> B{Has an account?}
+    B -- No --> C[Register]
+    B -- Yes --> D[Login]
+    C --> D
+    D --> E[Dashboard]
+    E --> F[Browse course resources]
+    E --> G[Use AI Study Assistant]
+    E --> H[View notices]
+    E --> I[Join a meeting]
+    F --> J[Open permitted resource]
+    G --> K[Review AI response]
+    H --> L[Read notice details]
+    I --> M[Meeting room]
