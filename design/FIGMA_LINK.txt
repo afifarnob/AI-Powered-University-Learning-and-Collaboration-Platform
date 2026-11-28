@@ -1,7 +1,2 @@
 Figma design link: Not added yet.
 
-After creating the Figma file:
-1. Open Share in Figma.
-2. Set link access to the permission required by your instructor (for example, anyone with the link can view).
-3. Copy the actual share link and replace this note.
-Do not submit this placeholder as a real Figma link.
