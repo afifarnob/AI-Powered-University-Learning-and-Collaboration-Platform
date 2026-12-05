@@ -1,24 +1,53 @@
-import "dotenv/config";
-import express from "express";
-import cors from "cors";
-import healthRoutes from "./routes/health.routes.js";
-import resourceRoutes from "./routes/resource.routes.js";
-import aiRoutes from "./routes/ai.routes.js";
+import { once } from "node:events";
+import { createApp } from "./app.js";
+import { readConfig } from "./config.js";
+import { createPool, migrate } from "./db.js";
+import { startEmailWorker } from "./services/email.js";
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+let pool;
+try {
+  const config = readConfig();
+  pool = createPool(config.DATABASE_URL);
+  await migrate(pool);
+  const server = createApp({ pool, config }).listen(config.PORT);
+  server.requestTimeout = 60_000;
+  server.headersTimeout = 15_000;
+  await once(server, "listening");
+  const stopEmailWorker = startEmailWorker(pool, config);
+  console.log(`CampusConnect API is listening on port ${config.PORT}`);
 
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
-app.use(express.json({ limit: "1mb" }));
+  const cleanExpired = async () => {
+    try {
+      await pool.query("DELETE FROM sessions WHERE expires_at <= now()");
+      await pool.query("DELETE FROM drive_oauth_states WHERE expires_at <= now()");
+      await pool.query("DELETE FROM password_resets WHERE expires_at <= now()");
+    } catch (error) {
+      console.error("Expired account data cleanup failed:", error.code ?? error.name);
+    }
+  };
+  await cleanExpired();
+  const cleanupTimer = setInterval(cleanExpired, 60 * 60_000);
 
-app.use("/api/health", healthRoutes);
-app.use("/api/resources", resourceRoutes);
-app.use("/api/ai", aiRoutes);
+  let stopping = false;
+  async function shutDown() {
+    if (stopping) return;
+    stopping = true;
+    clearInterval(cleanupTimer);
+    const closeServer = new Promise((resolve) => server.close(resolve));
+    const forceClose = setTimeout(() => server.closeAllConnections(), 50_000);
+    forceClose.unref();
+    try {
+      await Promise.all([closeServer, stopEmailWorker()]);
+      await pool.end();
+    } finally {
+      clearTimeout(forceClose);
+    }
+  }
 
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: "Route not found" });
-});
-
-app.listen(PORT, () => {
-  console.log(`CampusConnect API running at http://localhost:${PORT}`);
-});
+  process.on("SIGINT", shutDown);
+  process.on("SIGTERM", shutDown);
+} catch (error) {
+  console.error("CampusConnect could not start:", error.code ?? error.message);
+  await pool?.end();
+  process.exitCode = 1;
+}
