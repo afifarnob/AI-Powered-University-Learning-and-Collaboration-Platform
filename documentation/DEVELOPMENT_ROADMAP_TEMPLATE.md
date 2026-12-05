@@ -95,16 +95,27 @@ Start → Open Website → Login/Register → User Dashboard
 
 ### 6. Development Roadmap
 
-| Phase | Development Activities |
-|---|---|
-| Phase 1 | Project Planning and Requirement Analysis |
-| Phase 2 | UI/UX Design and Wireframing |
-| Phase 3 | System Architecture and Database Design |
-| Phase 4 | Frontend Development |
-| Phase 5 | Backend Development |
-| Phase 6 | Database Integration |
-| Phase 7 | AI Feature Integration |
-| Phase 8 | Testing and Deployment |
+| Phase | Development activities | Current evidence |
+|---|---|---|
+| Phase 1 | Project planning and requirement analysis | Requirements are recorded in the [SRS](../CSE4104-7F-T03_SRS.pdf). |
+| Phase 2 | UI/UX design and wireframing | See the [design folder](../design/README.md). |
+| Phase 3 | System architecture and database design | The original [architecture diagram](../CSE4104-7A-T01_ArchitectureDiagram.pdf) and [ER diagram](../CSE4104-7F-T03_ERDiagram.pdf) capture the design. The [database guide](../database/README.md) describes the implemented schema. |
+| Phase 4 | Frontend development | The React prototype is in place. Connecting its screens to the backend API is pending. |
+| Phase 5 | Backend development | Express routes cover authentication, role and course access, resource-based course progress, files, notices, meetings, study-tool previews and administration. [API reference](../backend/README.md#api) |
+| Phase 6 | Database integration | PostgreSQL setup and migrations are implemented. Integration tests cover clean bootstrap and upgrades from the starter schema. [Database guide](../database/README.md) |
+| Phase 7 | AI and provider integration | Chat, summary and quiz previews return fixed samples for now. Live AI is planned for a separate endpoint. Drive OAuth uses mocked responses in tests, SMTP was tested locally, and meeting room link generation and join authorization were verified at the API level. [Provider setup](../backend/README.md#provider-configuration) |
+| Phase 8 | Testing and deployment | The local PostgreSQL integration suite passed all 11 tests. Live provider verification and deployment are pending. [Verification](../backend/README.md#verification) |
+
+#### Backend coverage against the SRS
+
+| Requirements | Implemented behavior and verification |
+| --- | --- |
+| FR-01–FR-06 · User management | Registration, login, logout, profile updates and role-based access work through the API. New teachers need administrator approval. Password recovery requires SMTP and a client reset page. The reset email and session revocation were verified against local SMTP. |
+| FR-07–FR-12 · Academic resources | Database-backed uploads, owner and course access, links and metadata search work through the API. The provider test covers Drive OAuth, encrypted token storage and private Drive upload and download. Live Google credentials are required for end-to-end authorization with Google. |
+| FR-13–FR-18 · AI study tools | Chat, summary and quiz return fixed sample content with a notice that AI integration is pending. Resource metadata search respects course access. Live answers, PDF text processing and content-based quizzes are deferred to the future AI endpoint. |
+| FR-19–FR-22 · Notices | Staff can publish notices for course or university audiences. Recipients can read their notifications. Optional email sends through the SMTP outbox. Audience access and local SMTP delivery were verified. |
+| FR-23–FR-27 · Online meetings | The API schedules classes and general meetings, checks access and returns an external join URL. Room URL generation and cancellation were tested. Video hosting and room controls are provided by the external service. |
+| FR-28–FR-31 · Administration | Administrator routes support account activation and deactivation, course management, selected activity logs and review of reports on shared resources. The integration suite covers account deactivation and report review. |
 
 ### 7. Team Task Distribution
 
@@ -131,7 +142,12 @@ Start → Open Website → Login/Register → User Dashboard
 - PostgreSQL
 
 **AI Integration:**
-- OpenAI API / Google Gemini API
+- A separate live AI endpoint is planned. The current API serves fixed study-tool previews.
+
+**Backend Provider Integrations:**
+- Google Drive OAuth for personal file storage
+- SMTP for notice and password reset email
+- Jitsi Meet or an existing HTTPS meeting link for video sessions
 
 **Design Tools:**
 - Figma
